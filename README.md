@@ -233,7 +233,7 @@ Every number on this page is either checked mechanically or printed by a command
 | Windows PowerShell 5.1 | **CI on every push** |
 | Ubuntu / Linux, bash 4+ with GNU coreutils | **CI on every push**, twice: with `jq` and with it hidden |
 | WSL, Git Bash on Windows | Exercised by hand during development. No CI job |
-| Stock macOS — bash 3.2, BSD utilities | Runs as delivered, nothing to install. **Exercised by hand** on one machine (full suite green, 251 of 251 cases); a CI job now runs it and has not yet been observed green, so it is not called Proven |
+| Stock macOS — bash 3.2, BSD utilities | **CI on every push**, on `/bin/bash` with nothing installed. The validation suite is proven there; the installer is not yet claimed on macOS |
 
 POSIX scripts choose their JSON reader by **capability, not presence**: `jq` first, then a
 `python3` that can actually parse, then `python`, then a clear fail-closed message. There is no
@@ -264,7 +264,7 @@ checked rather than asserted.
 **Next** — driving a real project end to end through the full work loop, and the field reports
 that come out of it.
 **Later** — the website at [useforgeos.com](https://useforgeos.com), package-manager channels
-(each currently deferred with its blocker named), a macOS proof, and a read-only dashboard on top
+(each currently deferred with its blocker named), a macOS install job, and a read-only dashboard on top
 of the status contract.
 
 Full version, including what is deliberately not being built:
@@ -275,8 +275,8 @@ Full version, including what is deliberately not being built:
 ### Proven
 
 - **Both platforms.** Every gating check passes on Windows PowerShell 5.1 and on POSIX bash.
-- **CI.** Nine jobs: eight green on the latest push, and a ninth — stock macOS — added since and not yet
-  observed in CI. ShellCheck over every tracked shell script, a
+- **CI.** Nine jobs, green on the latest push — one of them stock macOS on bash 3.2. ShellCheck over
+  every tracked shell script, a
   line-ending policy check, a job that fails if the two hook self-tests ever diverge by one case,
   and an install matrix that builds a release artifact, refuses a corrupted one, installs from
   it, and runs the full validation suite inside the project that install created.
@@ -303,7 +303,8 @@ Full version, including what is deliberately not being built:
 - **Discovery has been run through phase 1 only.** Phases 2 to 6 are untested.
 - **The gate hooks are Claude Code only.** Codex reads the same rules in `AGENTS.md`, where they
   remain prose.
-- **macOS in CI.** Verified by hand on one machine; its CI job has not run yet, as above.
+- **The installer on macOS.** The validation suite is proven there; the POSIX installer has no macOS
+  job in the install matrix, so it still claims Linux only.
 - **The whole-session token target is unmeasured.** Only the session launcher is: `forgeos brief`
   is 4.3x smaller than the full package here and about 1.5x smaller on the one adopted project that
   measured it. What a whole managed session costs against an unmanaged one is still an open

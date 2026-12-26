@@ -271,7 +271,7 @@ jobs:
   # A channel may be described only at the rung it occupies, and condition 5 is "the job runs on
   # every platform the channel CLAIMS". The POSIX installer claims Linux and says in its own usage
   # text that macOS is not claimed, so there is no macOS INSTALL job here and its absence is not a gap --
-  # adding one is what would let the claim widen. Open question 002.
+  # adding one is what would let the claim widen. Open question 015.
 
   install-windows:
     name: Windows · install matrix

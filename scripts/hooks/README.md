@@ -57,8 +57,7 @@ unreadable fails **closed** for protected paths — a corrupted gate must not re
 
 All four ship as `.ps1` (Windows PowerShell 5.1 and 7+, the committed default) and `.sh` (bash 3.2+
 with GNU or BSD tools, sharing `_json.sh` for payload parsing and `scripts/lib/compat.sh` for
-portability — Linux and WSL are proven in CI, stock macOS is verified by hand and awaits its first
-CI run; see the root `README.md`).
+portability — Linux, WSL, and stock macOS are proven in CI; see the root `README.md`).
 
 **A seeded `protectedPaths` list governs nothing it does not match.** The defaults describe a root
 layout, so a project whose code sits under `backend/` and `frontend/` gets a closed gate over empty

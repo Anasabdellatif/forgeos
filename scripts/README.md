@@ -4,7 +4,7 @@ Dependency-free automation for operating, enforcing, and validating this bluepri
 
 Every script ships in **two equivalent implementations** — PowerShell (`.ps1`, Windows PowerShell
 5.1 and PowerShell 7+) and Bash (`.sh`, bash 3.2+ with GNU or BSD tools: Linux and WSL are proven in
-CI, stock macOS is verified by hand and awaits its first CI run — see the root `README.md`). They must stay behaviorally identical.
+CI, and so is stock macOS — see the root `README.md`). They must stay behaviorally identical.
 
 ## Areas
 

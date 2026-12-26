@@ -80,9 +80,8 @@ chmod +x scripts/**/*.sh
 **The POSIX scripts run on bash 3.2 and later, with GNU or BSD tools.** Linux, WSL, and stock macOS
 need nothing installed: `scripts/lib/compat.sh` supplies what bash 3.2 and a BSD userland lack
 (`mapfile`, string-keyed maps, a SHA-256 tool, date parsing), and resolves to the native tool
-wherever one exists. CI proves Windows PowerShell 5.1 and Ubuntu on every push; the macOS job is
-new and has not yet been observed green, so on a Mac run the self-test once before trusting it.
-The PowerShell half also works unchanged there under PowerShell 7+.
+wherever one exists. CI proves Windows PowerShell 5.1, Ubuntu, and stock macOS on every push. On
+macOS the PowerShell half also works unchanged under PowerShell 7+.
 
 Verify the hooks actually run on your machine before trusting them:
 

@@ -36,8 +36,8 @@ Include:
 
 ## What is not supported
 
-- **macOS is not proven yet.** The POSIX half runs on stock macOS and was verified by hand on one
-  machine; its CI job is new and has not yet been observed green. Reports are welcome and will be treated as findings, not as
+- **The installer on macOS.** The validation suite runs on stock macOS in CI on every push, but the
+  POSIX installer has no macOS job in the install matrix and claims Linux only. Reports are welcome and will be treated as findings, not as
   regressions against a promise.
 - **Older versions.** Fixes land on the current version; updating means re-running the sync from a
   newer source.

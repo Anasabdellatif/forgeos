@@ -8,6 +8,8 @@
 
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# bash 3.2 / BSD portability (stock macOS): mapfile, maps, sha256. No-op on bash 4+ with GNU tools.
+. "$REPO_ROOT/scripts/lib/compat.sh"
 MANIFEST="$REPO_ROOT/scripts/lib/blueprint-manifest.json"
 
 QUIET=0
@@ -92,7 +94,7 @@ is_source_only() {
 failures=()
 ok_count=0
 
-for rel in "${REQUIRED_DIRS[@]}"; do
+for rel in ${REQUIRED_DIRS[@]+"${REQUIRED_DIRS[@]}"}; do
   [ -z "$rel" ] && continue
   if [ -d "$REPO_ROOT/$rel" ]; then
     ok_count=$((ok_count + 1))
@@ -102,7 +104,7 @@ for rel in "${REQUIRED_DIRS[@]}"; do
   fi
 done
 
-for rel in "${REQUIRED_FILES[@]}"; do
+for rel in ${REQUIRED_FILES[@]+"${REQUIRED_FILES[@]}"}; do
   [ -z "$rel" ] && continue
   if [ "$ROLE" != "source" ] && is_source_only "$rel"; then continue; fi
   if [ ! -f "$REPO_ROOT/$rel" ]; then

@@ -20,6 +20,8 @@
 set -uo pipefail
 export LC_ALL=C
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# bash 3.2 / BSD portability (stock macOS): mapfile, maps, sha256. No-op on bash 4+ with GNU tools.
+. "$REPO_ROOT/scripts/lib/compat.sh"
 
 JSON=0
 while [ $# -gt 0 ]; do
@@ -133,7 +135,7 @@ dirs="$(find "$REPO_ROOT" -mindepth 1 -maxdepth 3 -type d \( -name .git -o -name
 ent=''; ent_names=''; tests=0; migrations=0
 while IFS= read -r rel; do
   [ -n "$rel" ] || continue
-  b="${rel##*/}"; b="${b,,}"
+  b="$(compat_lower "${rel##*/}")"
   case "$b" in
     migrations|permissions|roles|tenants|workers|queues|jobs|audit|ledger|billing|invoices|payments|modules)
       ent="$(add "$ent" "$rel")"; ent_names="$(add "$ent_names" "$b")"

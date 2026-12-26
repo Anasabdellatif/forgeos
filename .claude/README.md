@@ -21,7 +21,7 @@ literal duplicate lines — invisible to any diff. Hence the line and heading li
 | Path | Surface | What it does |
 | --- | --- | --- |
 | `settings.json` | Permissions and hooks | Allowlists blueprint scripts, asks before mutating commands, denies secret reads, wires the four safety hooks |
-| `settings.posix.json.example` | Same, for Linux, WSL, or macOS with modern bash | Identical policy; only the hook interpreter differs |
+| `settings.posix.json.example` | Same, for Linux, WSL, or macOS | Identical policy; only the hook interpreter differs |
 | `agents/` | Subagents | `architect`, `implementer`, `reviewer`, `tester`, `security-reviewer` — frontmatter plus a pointer to `.ai/agents/` |
 | `commands/` | Slash commands | The task lifecycle, made invocable — a pointer to the `.ai/` source plus the concrete invocations. Limit 35 lines, because two shell invocations need more room than a role pointer |
 | `skills/` | Auto-triggered skills | Descriptions that drive triggering, plus a pointer to `.ai/skills/` |

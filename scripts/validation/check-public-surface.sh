@@ -29,6 +29,8 @@
 
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# bash 3.2 / BSD portability (stock macOS): mapfile, maps, sha256. No-op on bash 4+ with GNU tools.
+. "$REPO_ROOT/scripts/lib/compat.sh"
 MANIFEST="$REPO_ROOT/scripts/lib/blueprint-manifest.json"
 VERSION_FILE="$REPO_ROOT/blueprint.version"
 
@@ -110,7 +112,7 @@ note() {  # note <label> <message>
 # --- A. Files the launch contract requires ------------------------------------------------------
 echo ''
 echo '  Required now'
-for f in "${REQUIRED[@]}"; do
+for f in ${REQUIRED[@]+"${REQUIRED[@]}"}; do
   if [ -f "$REPO_ROOT/$f" ]; then
     printf '  %-9s %s\n' 'ok' "$f"
   else
@@ -120,7 +122,7 @@ done
 
 echo ''
 echo '  Required before the repository goes public'
-for f in "${EXPECTED[@]}"; do
+for f in ${EXPECTED[@]+"${EXPECTED[@]}"}; do
   if [ -f "$REPO_ROOT/$f" ]; then
     printf '  %-9s %s\n' 'ok' "$f"
   else
@@ -301,10 +303,10 @@ mapfile -t SRC_ONLY < <(read_cfg '.distribution.sourceOnly[]?' 'print(chr(10).jo
 
 would_travel() {   # would_travel <path> -> echoes the reason, or nothing
   local p="$1" q
-  for q in "${PORT_FILES[@]}"; do [ "$p" = "$q" ] && { echo 'listed as a portable file'; return; }; done
-  for q in "${SEED_FILES[@]}"; do [ "$p" = "$q" ] && { echo 'listed as a seed file'; return; }; done
+  for q in ${PORT_FILES[@]+"${PORT_FILES[@]}"}; do [ "$p" = "$q" ] && { echo 'listed as a portable file'; return; }; done
+  for q in ${SEED_FILES[@]+"${SEED_FILES[@]}"}; do [ "$p" = "$q" ] && { echo 'listed as a seed file'; return; }; done
   for q in ${SEED_TMPL[@]+"${SEED_TMPL[@]}"}; do [ "$p" = "$q" ] && { echo 'seeded from a template'; return; }; done
-  for q in "${PORT_DIRS[@]}";  do case "$p" in "$q"/*) echo "inside the portable directory $q"; return ;; esac; done
+  for q in ${PORT_DIRS[@]+"${PORT_DIRS[@]}"};  do case "$p" in "$q"/*) echo "inside the portable directory $q"; return ;; esac; done
 }
 
 is_declared_source_only() {   # is_declared_source_only <path>

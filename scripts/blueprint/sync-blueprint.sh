@@ -22,6 +22,8 @@
 # WITHOUT --apply THIS ONLY REPORTS. A tool that overwrites files must not do so by default.
 
 set -uo pipefail
+# bash 3.2 / BSD portability (stock macOS): mapfile, maps, sha256. No-op on bash 4+ with GNU tools.
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)/compat.sh"
 
 SOURCE=''
 TARGET=''
@@ -110,12 +112,12 @@ read_version() {   # read_version <file>
 SRC_VERSION="$(read_version "$SRC_VERSION_PATH")"
 TGT_VERSION_PATH="$TARGET_ROOT/$VERSION_FILE"
 TGT_VERSION='(none)'
-declare -A RECORDED=()
+map_new RECORDED
 
 if [ -f "$TGT_VERSION_PATH" ]; then
   TGT_VERSION="$(read_version "$TGT_VERSION_PATH")"
   while IFS=$'\t' read -r p h; do
-    [ -n "$p" ] && RECORDED["$p"]="$h"
+    [ -n "$p" ] && map_set RECORDED "$p" "$h"
   done < <(
     if command -v jq >/dev/null 2>&1; then
       jq -r '(.files // {}) | to_entries[] | [.key, .value] | @tsv' "$TGT_VERSION_PATH" 2>/dev/null
@@ -128,11 +130,11 @@ for k,v in json.load(open(sys.argv[1])).get("files",{}).items(): print(k+"\t"+v)
   )
 fi
 
-hash_of() { sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }
+hash_of() { compat_sha256 "$1"; }
 
 is_protected() {
   local rel="$1" p
-  for p in "${PROTECTED[@]}"; do
+  for p in ${PROTECTED[@]+"${PROTECTED[@]}"}; do
     [ "$rel" = "$p" ] && return 0
     case "$rel" in "$p"/*) return 0 ;; esac
   done
@@ -157,16 +159,16 @@ is_source_only() {
 # --- Enumerate the portable file set from the source -------------------------------------------
 
 source_files=()
-for dir in "${PORTABLE_DIRS[@]}"; do
+for dir in ${PORTABLE_DIRS[@]+"${PORTABLE_DIRS[@]}"}; do
   [ -d "$SOURCE_ROOT/$dir" ] || continue
   while IFS= read -r -d '' f; do
     source_files+=("${f#"$SOURCE_ROOT"/}")
   done < <(find "$SOURCE_ROOT/$dir" -type f -print0)
 done
-for f in "${PORTABLE_FILES[@]}"; do
+for f in ${PORTABLE_FILES[@]+"${PORTABLE_FILES[@]}"}; do
   [ -f "$SOURCE_ROOT/$f" ] && source_files+=("$f")
 done
-mapfile -t source_files < <(printf '%s\n' "${source_files[@]}" | sort -u)
+mapfile -t source_files < <(printf '%s\n' ${source_files[@]+"${source_files[@]}"} | sort -u)
 
 kept=()
 for rel in ${source_files[@]+"${source_files[@]}"}; do
@@ -179,7 +181,7 @@ source_files=(${kept[@]+"${kept[@]}"})
 
 new=(); updated=(); unchanged=(); localmods=(); preexisting=(); protected_skipped=()
 
-for rel in "${source_files[@]}"; do
+for rel in ${source_files[@]+"${source_files[@]}"}; do
   if is_protected "$rel"; then protected_skipped+=("$rel"); continue; fi
 
   src="$SOURCE_ROOT/$rel"; dst="$TARGET_ROOT/$rel"
@@ -191,11 +193,12 @@ for rel in "${source_files[@]}"; do
   if [ "$dst_hash" = "$src_hash" ]; then unchanged+=("$rel"); continue; fi
 
   # Target differs from source. Three possibilities, only one safe to overwrite.
-  if [ -z "${RECORDED[$rel]:-}" ]; then
+  map_get RECORDED "$rel"; recorded_hash="$REPLY"
+  if [ -z "$recorded_hash" ]; then
     # Never placed here by sync, yet it exists and differs. It is the project's own file.
     # Overwriting it would destroy work sync did not create.
     preexisting+=("$rel")
-  elif [ "${RECORDED[$rel]}" != "$dst_hash" ]; then
+  elif [ "$recorded_hash" != "$dst_hash" ]; then
     # Sync placed it, the project edited it since. A deliberate customization.
     localmods+=("$rel")
   else
@@ -205,11 +208,12 @@ for rel in "${source_files[@]}"; do
 done
 
 removed=()
-for rel in "${!RECORDED[@]}"; do
+while IFS= read -r rel; do
+  [ -n "$rel" ] || continue
   found=0
-  for s in "${source_files[@]}"; do [ "$s" = "$rel" ] && { found=1; break; }; done
+  for s in ${source_files[@]+"${source_files[@]}"}; do [ "$s" = "$rel" ] && { found=1; break; }; done
   [ "$found" -eq 0 ] && removed+=("$rel")
-done
+done < <(map_keys RECORDED)
 
 # --- Report ------------------------------------------------------------------------------------
 
@@ -270,9 +274,9 @@ mapfile -t SEED_DIRS  < <(cfg '.distribution.seedDirectories[]?' 'print("\n".joi
 # A seed target may be sourced from a template instead of the path of the same name. This
 # repository fills .ai/context/project.md with the blueprint's own identity; an adopting project
 # must start undefined, not inherit it. See seedTemplates in the manifest.
-declare -A SEED_TEMPLATES=()
+map_new SEED_TEMPLATES
 while IFS=$'\t' read -r k v; do
-  [ -n "$k" ] && SEED_TEMPLATES["$k"]="$v"
+  [ -n "$k" ] && map_set SEED_TEMPLATES "$k" "$v"
 done < <(cfg '(.distribution.seedTemplates // {}) | to_entries[] | [.key, .value] | @tsv' \
              'print("\n".join(k + "\t" + v for k, v in d.get("seedTemplates", {}).items()))')
 
@@ -285,7 +289,7 @@ for rel in ${SEED_FILES[@]+"${SEED_FILES[@]}"}; do
   # every template-backed target, so this test skipped exactly the five files a new project
   # cannot start without -- identity, constraints, governance, the ledger and the register.
   seed_src="$rel"
-  tpl_probe="${SEED_TEMPLATES[$rel]:-}"
+  map_get SEED_TEMPLATES "$rel"; tpl_probe="$REPLY"
   [ -n "$tpl_probe" ] && [ -f "$SOURCE_ROOT/$tpl_probe" ] && seed_src="$tpl_probe"
   [ -f "$SOURCE_ROOT/$seed_src" ] || continue
   [ -e "$TARGET_ROOT/$rel" ] && continue
@@ -318,7 +322,7 @@ fi
 for rel in ${seed_files[@]+"${seed_files[@]}"}; do
   mkdir -p "$(dirname "$TARGET_ROOT/$rel")"
   src_rel="$rel"
-  tpl="${SEED_TEMPLATES[$rel]:-}"
+  map_get SEED_TEMPLATES "$rel"; tpl="$REPLY"
   [ -n "$tpl" ] && [ -f "$SOURCE_ROOT/$tpl" ] && src_rel="$tpl"
   cp -p "$SOURCE_ROOT/$src_rel" "$TARGET_ROOT/$rel"
 done
@@ -345,7 +349,7 @@ for rel in ${to_write[@]+"${to_write[@]}"}; do
   is_protected "$rel" && continue   # unreachable by construction; kept as a hard stop
   mkdir -p "$(dirname "$TARGET_ROOT/$rel")"
   src_rel="$rel"
-  tpl="${SEED_TEMPLATES[$rel]:-}"
+  map_get SEED_TEMPLATES "$rel"; tpl="$REPLY"
   [ -n "$tpl" ] && [ -f "$SOURCE_ROOT/$tpl" ] && src_rel="$tpl"
   cp -p "$SOURCE_ROOT/$src_rel" "$TARGET_ROOT/$rel"
   written=$((written + 1))
@@ -363,10 +367,10 @@ done
 # or pre-existing -- keeps whatever hash was recorded before, so it is still reported as modified
 # next time, every time, until a human resolves it. Unchanged files are re-read only to cover a
 # hash that was never stored. Pre-existing and never recorded stays unrecorded.
-declare -A WRITTEN_SET=()
-for rel in ${to_write[@]+"${to_write[@]}"}; do WRITTEN_SET["$rel"]=1; done
-declare -A UNCHANGED_SET=()
-for rel in ${unchanged[@]+"${unchanged[@]}"}; do UNCHANGED_SET["$rel"]=1; done
+map_new WRITTEN_SET
+for rel in ${to_write[@]+"${to_write[@]}"}; do map_set WRITTEN_SET "$rel" 1; done
+map_new UNCHANGED_SET
+for rel in ${unchanged[@]+"${unchanged[@]}"}; do map_set UNCHANGED_SET "$rel" 1; done
 
 {
   echo '{'
@@ -378,15 +382,15 @@ for rel in ${unchanged[@]+"${unchanged[@]}"}; do UNCHANGED_SET["$rel"]=1; done
   echo '  "files": {'
   first=1
   recorded_count=0
-  for rel in "${source_files[@]}"; do
+  for rel in ${source_files[@]+"${source_files[@]}"}; do
     is_protected "$rel" && continue
     [ -f "$TARGET_ROOT/$rel" ] || continue
     h=''
-    if [ -n "${WRITTEN_SET[$rel]:-}" ]; then
+    if map_has WRITTEN_SET "$rel"; then
       h="$(hash_of "$TARGET_ROOT/$rel")"          # written this run: record what was written
-    elif [ -n "${RECORDED[$rel]:-}" ]; then
-      h="${RECORDED[$rel]}"                        # skipped with a prior record: KEEP the prior record
-    elif [ -n "${UNCHANGED_SET[$rel]:-}" ]; then
+    elif map_get RECORDED "$rel" && [ -n "$REPLY" ]; then
+      h="$REPLY"                                   # skipped with a prior record: KEEP the prior record
+    elif map_has UNCHANGED_SET "$rel"; then
       h="$(hash_of "$TARGET_ROOT/$rel")"          # identical to source, never recorded: safe to record
     fi
     [ -z "$h" ] && continue                        # pre-existing, never recorded: stays unrecorded

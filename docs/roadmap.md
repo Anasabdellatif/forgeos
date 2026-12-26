@@ -359,8 +359,9 @@ Each of these was considered and declined; the reasoning is recorded in the proj
 
 ## What is honestly unproven
 
-- **macOS.** The POSIX half is expected to run there and has never been tested on it. CI runs
-  Windows and Ubuntu.
+- **macOS in CI.** The POSIX half did not run on stock macOS and now does — verified by hand on one
+  machine. A CI job exists and has not yet been observed green; the installer still does not claim
+  the platform (question 002).
 - **The full work loop on a second project.** It has run end to end on this repository's own
   slices, and three cold sessions on one adopted project started from the generated brief and each
   closed a slice; no second adopted project has done the same, and three roles are still undispatched.

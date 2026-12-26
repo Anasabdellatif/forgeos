@@ -10,6 +10,8 @@
 
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# bash 3.2 / BSD portability (stock macOS): mapfile, maps, sha256. No-op on bash 4+ with GNU tools.
+. "$REPO_ROOT/scripts/lib/compat.sh"
 
 TASK_PATH=""
 CHECK_ONLY=0
@@ -181,7 +183,7 @@ if [ -f "$MANIFEST" ]; then
       mapfile -t TAGS < <(printf '%s' "$scope_line" | grep -oE '`[^`]+`' | tr -d '`' | grep -v "^${PC_NONE}$")
 
       known_tags=""
-      for entry in "${PC_MAP[@]}"; do known_tags="$known_tags ${entry%% *}"; done
+      for entry in ${PC_MAP[@]+"${PC_MAP[@]}"}; do known_tags="$known_tags ${entry%% *}"; done
 
       # An unrecognized tag must fail. A typo would otherwise disable the check silently.
       for tag in ${TAGS[@]+"${TAGS[@]}"}; do
@@ -202,7 +204,7 @@ if [ -f "$MANIFEST" ]; then
         # fallback, but only for names that are actually roles -- the old scan took every backticked
         # token on any line mentioning "promoted", so a profile name beside the role became a role.
         role_names=""
-        for entry in "${PC_MAP[@]}"; do role_names="$role_names ${entry##* }"; done
+        for entry in ${PC_MAP[@]+"${PC_MAP[@]}"}; do role_names="$role_names ${entry##* }"; done
 
         promoted_line="$(grep -E "^[[:space:]]*-[[:space:]]*$PC_PROMOTED_FIELD" "$CONTEXT" | head -1)"
         while IFS= read -r r; do
@@ -259,7 +261,7 @@ if [ -f "$MANIFEST" ]; then
 
       for tag in ${TAGS[@]+"${TAGS[@]}"}; do
         role=""
-        for entry in "${PC_MAP[@]}"; do
+        for entry in ${PC_MAP[@]+"${PC_MAP[@]}"}; do
           [ "${entry%% *}" = "$tag" ] && role="${entry##* }"
         done
         [ -z "$role" ] && continue

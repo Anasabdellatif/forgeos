@@ -14,6 +14,8 @@
 
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# bash 3.2 / BSD portability (stock macOS): mapfile, maps, sha256. No-op on bash 4+ with GNU tools.
+. "$REPO_ROOT/scripts/lib/compat.sh"
 MANIFEST="$REPO_ROOT/scripts/lib/blueprint-manifest.json"
 
 [ -f "$MANIFEST" ] || { echo "Manifest not found: $MANIFEST" >&2; exit 1; }
@@ -253,7 +255,7 @@ while IFS=$'\t' read -r pname psrc padp pexempt; do
   [ -d "$REPO_ROOT/$padp" ] || continue
 
   list_names() {
-    find "$REPO_ROOT/$1" -maxdepth 1 -type f -name '*.md' -printf '%f\n' 2>/dev/null | sort
+    find "$REPO_ROOT/$1" -maxdepth 1 -type f -name '*.md' 2>/dev/null | sed 's|.*/||' | sort
   }
 
   for n in $(list_names "$psrc"); do
@@ -320,7 +322,7 @@ if [ -n "$PROF_DIR" ] && [ -d "$REPO_ROOT/$PROF_DIR" ]; then
   PROF_EXEMPT="$(jq_or_py '.sourceOfTruth.profiles.exempt | join(" ")' 'print(" ".join(d["sourceOfTruth"]["profiles"]["exempt"]))')"
   PROF_KEYS="$(jq_or_py '.sourceOfTruth.profiles.roleKeys | join(" ")' 'print(" ".join(d["sourceOfTruth"]["profiles"]["roleKeys"]))')"
 
-  known_roles=" $(find "$REPO_ROOT/$ROLE_DIR" -maxdepth 1 -type f -name '*.md' -printf '%f\n' 2>/dev/null \
+  known_roles=" $(find "$REPO_ROOT/$ROLE_DIR" -maxdepth 1 -type f -name '*.md' 2>/dev/null | sed 's|.*/||' \
                   | grep -v '^README\.md$' | sed 's/\.md$//' | tr '\n' ' ') "
 
   while IFS= read -r -d '' file; do

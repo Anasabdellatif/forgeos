@@ -30,6 +30,8 @@ set -uo pipefail
 HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./_json.sh
 . "$HOOK_DIR/_json.sh"
+# bash 3.2 / BSD portability (stock macOS): mapfile, maps, sha256. No-op on bash 4+ with GNU tools.
+. "$HOOK_DIR/../lib/compat.sh"
 
 payload="$(cat)"
 file_path="$(json_field "$payload" tool_input file_path)"
@@ -52,6 +54,10 @@ case "$file_path" in
 esac
 full="$(printf '%s' "$full" | tr '\\' '/')"
 root_slash="$(printf '%s' "$project_root" | tr '\\' '/')"
+# One location, one spelling: resolve symlinks and doubled slashes on both sides before comparing,
+# so a file inside the project cannot read as outside it. See compat_physical.
+full="$(compat_physical "$full")"
+root_slash="$(compat_physical "$root_slash")"
 case "$full" in
   "$root_slash"/*) relative="${full#"$root_slash"/}" ;;
   *)               exit 0 ;;
@@ -109,7 +115,7 @@ glob_match() {   # glob_match <glob> <path>
 }
 
 protected=0
-for g in "${PATTERNS[@]}"; do
+for g in ${PATTERNS[@]+"${PATTERNS[@]}"}; do
   [ -z "$g" ] && continue
   if glob_match "$g" "$relative"; then protected=1; break; fi
 done
@@ -174,7 +180,7 @@ where="$(gov_read '.decidedIn // empty' 'print(d.get("decidedIn", ""))')"
     if [ "${#WINDOW_PATHS[@]}" -eq 0 ]; then
       echo '  allowed : (none listed -- an empty window opens nothing)'
     else
-      printf '  allowed : %s\n' "$(printf '%s, ' "${WINDOW_PATHS[@]}" | sed 's/, $//')"
+      printf '  allowed : %s\n' "$(printf '%s, ' ${WINDOW_PATHS[@]+"${WINDOW_PATHS[@]}"} | sed 's/, $//')"
     fi
     printf '  decided : %s\n' "$win_where"
     echo 'Widen the window only by recording that decision -- never by editing the file you were refused.'

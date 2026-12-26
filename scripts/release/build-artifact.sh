@@ -21,6 +21,8 @@
 
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# bash 3.2 / BSD portability (stock macOS): mapfile, maps, sha256. No-op on bash 4+ with GNU tools.
+. "$REPO_ROOT/scripts/lib/compat.sh"
 MANIFEST="$REPO_ROOT/scripts/lib/blueprint-manifest.json"
 
 REF='HEAD'
@@ -111,7 +113,7 @@ is_source_only() {   # is_source_only <path>
 
 is_seed_file() {     # is_seed_file <path> -- declared scaffolding, not our own record
   local q
-  for q in "${SEED_FILES[@]}"; do
+  for q in ${SEED_FILES[@]+"${SEED_FILES[@]}"}; do
     [ "$1" = "$q" ] && return 0
   done
   return 1
@@ -127,9 +129,9 @@ is_templated() {     # is_templated <path> -- seeded from templates/, so the sou
 
 # --- The include list, derived from the manifest ------------------------------------------------
 include=()
-for p in "${PORTABLE[@]}";   do is_source_only "$p" || include+=("$p"); done
-for p in "${PORT_FILES[@]}"; do is_source_only "$p" || include+=("$p"); done
-for p in "${SEED_FILES[@]}"; do
+for p in ${PORTABLE[@]+"${PORTABLE[@]}"};   do is_source_only "$p" || include+=("$p"); done
+for p in ${PORT_FILES[@]+"${PORT_FILES[@]}"}; do is_source_only "$p" || include+=("$p"); done
+for p in ${SEED_FILES[@]+"${SEED_FILES[@]}"}; do
   is_templated   "$p" && continue
   is_source_only "$p" && continue
   include+=("$p")
@@ -148,7 +150,7 @@ while IFS= read -r f; do
   is_source_only "$f" && continue
   is_templated   "$f" && continue
   resolved+=("$f")
-done < <(git -C "$REPO_ROOT" ls-tree -r --name-only "$COMMIT" -- "${include[@]}" | sort)
+done < <(git -C "$REPO_ROOT" ls-tree -r --name-only "$COMMIT" -- ${include[@]+"${include[@]}"} | sort)
 
 if [ "${#resolved[@]}" -eq 0 ]; then
   echo "The include list resolved to no files at $REF. Refusing to build an empty artifact." >&2
@@ -158,7 +160,7 @@ fi
 # Belt and braces: prove the resolved list carries none of what it must never carry, rather than
 # trusting that the derivation above was right. A boundary nobody re-checks is a boundary by hope.
 leaks=()
-for f in "${resolved[@]}"; do
+for f in ${resolved[@]+"${resolved[@]}"}; do
   is_source_only "$f" && leaks+=("source-only: $f")
   is_templated   "$f" && leaks+=("template-backed: $f")
   case "$f" in
@@ -204,7 +206,7 @@ OUT="$(cd "$OUT" && pwd)"
 ARCHIVE="$OUT/$NAME.tar.gz"
 
 git -C "$REPO_ROOT" archive --format=tar.gz --prefix="$NAME/" -o "$ARCHIVE" "$COMMIT" \
-    -- "${resolved[@]}" || { echo "git archive failed." >&2; exit 1; }
+    -- ${resolved[@]+"${resolved[@]}"} || { echo "git archive failed." >&2; exit 1; }
 
 if command -v sha256sum >/dev/null 2>&1; then
   ( cd "$OUT" && sha256sum "$NAME.tar.gz" > "$NAME.tar.gz.sha256" )

@@ -36,8 +36,8 @@ Include:
 
 ## What is not supported
 
-- **macOS is not proven.** The POSIX half is expected to run there and has never been tested on it:
-  CI runs Windows and Ubuntu only. Reports are welcome and will be treated as findings, not as
+- **macOS is not proven yet.** The POSIX half runs on stock macOS and was verified by hand on one
+  machine; its CI job is new and has not yet been observed green. Reports are welcome and will be treated as findings, not as
   regressions against a promise.
 - **Older versions.** Fixes land on the current version; updating means re-running the sync from a
   newer source.

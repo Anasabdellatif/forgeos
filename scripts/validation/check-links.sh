@@ -17,6 +17,8 @@
 
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# bash 3.2 / BSD portability (stock macOS): mapfile, maps, sha256. No-op on bash 4+ with GNU tools.
+. "$REPO_ROOT/scripts/lib/compat.sh"
 MANIFEST="$REPO_ROOT/scripts/lib/blueprint-manifest.json"
 
 [ -f "$MANIFEST" ] || { echo "Manifest not found: $MANIFEST" >&2; exit 1; }
@@ -116,20 +118,20 @@ if [ "${#ROOTS[@]}" -eq 0 ] || [ "${#ROOT_FILES[@]}" -eq 0 ] || [ "${#IGNORE_PRE
 fi
 
 files=()
-for name in "${ROOT_FILES[@]}"; do
+for name in ${ROOT_FILES[@]+"${ROOT_FILES[@]}"}; do
   [ -f "$REPO_ROOT/$name" ] && files+=("$REPO_ROOT/$name")
 done
-for root in "${ROOTS[@]}"; do
+for root in ${ROOTS[@]+"${ROOTS[@]}"}; do
   [ -d "$REPO_ROOT/$root" ] || continue
   while IFS= read -r -d '' f; do files+=("$f"); done < <(find "$REPO_ROOT/$root" -type f -name '*.md' -print0)
 done
 
 is_ignored() {
   local target="$1" p
-  for p in "${IGNORE_PRE[@]}"; do
+  for p in ${IGNORE_PRE[@]+"${IGNORE_PRE[@]}"}; do
     case "$target" in "$p"*) return 0 ;; esac
   done
-  for p in "${IGNORE_PAT[@]}"; do
+  for p in ${IGNORE_PAT[@]+"${IGNORE_PAT[@]}"}; do
     [[ "$target" =~ $p ]] && return 0
   done
   return 1
@@ -139,7 +141,7 @@ is_ignored() {
 # resolve: when the build has run, the file is there and is verified like any other.
 is_generated() {
   local target="$1" p
-  for p in "${GENERATED_PAT[@]}"; do
+  for p in ${GENERATED_PAT[@]+"${GENERATED_PAT[@]}"}; do
     [ -z "$p" ] && continue
     [[ "$target" =~ $p ]] && return 0
   done
@@ -155,10 +157,10 @@ is_portable() {
     [ "$target" = "$p" ] && return 1
     case "$target" in "$p"/*) return 1 ;; esac
   done
-  for p in "${AVAIL_FILES[@]}"; do
+  for p in ${AVAIL_FILES[@]+"${AVAIL_FILES[@]}"}; do
     [ "$target" = "$p" ] && return 0
   done
-  for p in "${PORT_DIRS[@]}"; do
+  for p in ${PORT_DIRS[@]+"${PORT_DIRS[@]}"}; do
     case "$target" in "$p"/*) return 0 ;; esac
   done
   return 1
@@ -238,7 +240,7 @@ normalise_path() {
   printf '%s' "$out"
 }
 
-for file in "${files[@]}"; do
+for file in ${files[@]+"${files[@]}"}; do
   file_rel="${file#"$REPO_ROOT"/}"
   file_dir_rel="${file_rel%/*}"
   [ "$file_dir_rel" = "$file_rel" ] && file_dir_rel=''

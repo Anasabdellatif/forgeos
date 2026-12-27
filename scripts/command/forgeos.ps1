@@ -231,7 +231,7 @@ if ($Command -eq 'version') {
     $vCommit = 'unknown'; $vTag = $null; $vDistance = $null
     $vGitOk = @(Invoke-External -Exe 'git' -Arguments @('-C', $repoRoot, 'rev-parse', '--git-dir')).Count -gt 0
     if ($vGitOk) {
-        $vc = @(Invoke-External -Exe 'git' -Arguments @('-C', $repoRoot, 'rev-parse', 'HEAD'))
+        $vc = @(Invoke-External -Exe 'git' -Arguments @('-C', $repoRoot, 'rev-parse', '--verify', '--quiet', 'HEAD'))
         if ($vc.Count -gt 0) { $vCommit = $vc[0] }
         $vt = @(Invoke-External -Exe 'git' -Arguments @('-C', $repoRoot, 'tag', '--sort=-v:refname'))
         if ($vt.Count -gt 0) { $vTag = $vt[0] }

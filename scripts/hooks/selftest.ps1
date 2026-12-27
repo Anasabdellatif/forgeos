@@ -2055,6 +2055,28 @@ try {
     if ($bareJson -match 'current-state\.md') { $bOk++ }
     Assert-ExitCode -Case 'status: a project with no sources reports them missing, not invented' -Expected 6 -Actual $bOk
 
+    # A repository that has been initialised and never committed to has a branch and no commit.
+    # Plain `git rev-parse HEAD` echoes the word HEAD there and then fails, so this half reported a
+    # commit called "HEAD" while the POSIX half printed invalid JSON (question 014). The branch is
+    # named by hand rather than with `init -b`, so the case does not depend on the git version or
+    # on the user's init.defaultBranch.
+    $unborn = Join-Path $toolRoot 'status-unborn'
+    New-Item -ItemType Directory -Path (Join-Path $unborn 'scripts\command') -Force | Out-Null
+    Copy-Item -LiteralPath $statusCmd -Destination (Join-Path $unborn 'scripts\command\project-status.ps1') -Force
+    Set-Content -LiteralPath (Join-Path $unborn 'blueprint.version') -Encoding UTF8 `
+        -Value "{`n  `"role`": `"adopted`",`n  `"version`": `"0.0.0`"`n}"
+    & git init -q $unborn 2>$null | Out-Null
+    & git -C $unborn symbolic-ref HEAD refs/heads/unborn-probe 2>$null | Out-Null
+    $unbornJson = & powershell.exe -NoProfile -ExecutionPolicy Bypass `
+        -File (Join-Path $unborn 'scripts\command\project-status.ps1') -Json 2>$null | Out-String
+    $unbornCode = $LASTEXITCODE
+    $uOk = 0
+    if ($unbornCode -eq 0) { $uOk++ }
+    try { $null = $unbornJson | ConvertFrom-Json; $uOk++ } catch { }
+    if ($unbornJson -match '"branch":\s*"unborn-probe"') { $uOk++ }
+    if ($unbornJson -match '"commit":\s*"unknown"') { $uOk++ }
+    Assert-ExitCode -Case 'status: a repository with no commit prints valid JSON, branch known and commit unknown' -Expected 4 -Actual $uOk
+
     # Read-only is the whole premise. Run both modes against this repository and assert the working
     # tree is byte-identical afterwards.
     $rOk = 0

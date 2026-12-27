@@ -11,8 +11,8 @@
   them. Not merged, not released, no version bump.
 - Next: M-23 row 8 — a second adopted project resuming from `forgeos brief` and files alone.
 - Blocked by: none
-- Watch: Q-015 (installer on macOS) gates Homebrew; Q-003 (npm name); Q-014 (status JSON in a
-  repository with no commit); Q-006 protocol unmeasured.
+- Watch: Q-015 (installer on macOS) gates Homebrew; Q-003 (npm name); Q-006 protocol unmeasured.
+  Branch `fix/status-json-no-commit` (Q-014, 252 cases) is stacked on the macOS branch, unmerged.
 
 ## Last known good
 

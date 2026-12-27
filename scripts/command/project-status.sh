@@ -53,8 +53,18 @@ branch='unknown'; commit='unknown'; repo_name='unknown'
 # but lies. tag_count is a number field and carries the literal null for "no source".
 tag_count='null'; latest_tag=''
 if [ "$git_ok" -eq 1 ]; then
-  branch="$(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
-  commit="$(git -C "$REPO_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
+  # A repository that has been initialised but holds no commit has a branch and no commit. Plain
+  # `rev-parse HEAD` answers that case by echoing the word HEAD and THEN failing, so the old
+  # `|| echo unknown` appended a second line: branch and commit both became "HEAD<newline>unknown"
+  # and the JSON carried a raw newline inside a string -- invalid (question 014). --verify --quiet
+  # prints nothing when HEAD names no commit, and symbolic-ref reads the branch without needing one.
+  commit="$(git -C "$REPO_ROOT" rev-parse --verify --quiet HEAD 2>/dev/null)"
+  [ -n "$commit" ] || commit='unknown'
+  branch="$(git -C "$REPO_ROOT" symbolic-ref --quiet --short HEAD 2>/dev/null)"
+  if [ -z "$branch" ]; then
+    # Detached: there is a commit and no branch. git's own word for that is HEAD.
+    if [ "$commit" != 'unknown' ]; then branch='HEAD'; else branch='unknown'; fi
+  fi
   # A remote URL is only a good name source when it looks like one. Stripping to the last path
   # segment turned a local remote of "." into the repository name "." -- a value that is not wrong
   # so much as useless. Take the name from a host-style URL; otherwise use the directory, which is

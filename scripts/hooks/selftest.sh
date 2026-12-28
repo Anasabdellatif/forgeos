@@ -2005,6 +2005,33 @@ printf '%s' "$bare_json" | grep -q '"source": "missing"'            && ok=$((ok 
 printf '%s' "$bare_json" | grep -q 'current-state.md'               && ok=$((ok + 1))
 assert_code 'status: a project with no sources reports them missing, not invented' 6 "$ok"
 
+# A repository that has been initialised and never committed to has a branch and no commit. Plain
+# `git rev-parse HEAD` echoes the word HEAD there and then fails, and the engine appended its own
+# fallback to that: branch and commit each became two lines, and the JSON carried a raw newline
+# inside a string (question 014). The branch is named by hand rather than with `init -b`, so the
+# case does not depend on the git version or on the user's init.defaultBranch.
+unborn="$tool_root/status-unborn"
+compat_into "$unborn"
+mkdir -p "$unborn/scripts/command"
+cp "$STATUS_CMD" "$unborn/scripts/command/"
+printf '{\n  "role": "adopted",\n  "version": "0.0.0"\n}\n' > "$unborn/blueprint.version"
+git init -q "$unborn" >/dev/null 2>&1
+git -C "$unborn" symbolic-ref HEAD refs/heads/unborn-probe >/dev/null 2>&1
+unborn_json="$(bash "$unborn/scripts/command/project-status.sh" --json 2>/dev/null)"; unborn_code=$?
+ok=0
+[ "$unborn_code" -eq 0 ] && ok=$((ok + 1))
+if command -v jq >/dev/null 2>&1; then
+  printf '%s' "$unborn_json" | jq -e . >/dev/null 2>&1 && ok=$((ok + 1))
+elif [ -n "$SELFTEST_PY" ]; then
+  printf '%s' "$unborn_json" | "$SELFTEST_PY" -c 'import json,sys; json.load(sys.stdin)' >/dev/null 2>&1 && ok=$((ok + 1))
+else
+  # No JSON reader here: assert the envelope rather than claiming a parse nobody performed.
+  printf '%s' "$unborn_json" | head -1 | grep -q '^{' && printf '%s' "$unborn_json" | tail -1 | grep -q '^}' && ok=$((ok + 1))
+fi
+printf '%s' "$unborn_json" | grep -q '"branch": "unborn-probe"' && ok=$((ok + 1))
+printf '%s' "$unborn_json" | grep -q '"commit": "unknown"'      && ok=$((ok + 1))
+assert_code 'status: a repository with no commit prints valid JSON, branch known and commit unknown' 4 "$ok"
+
 # Read-only is the whole premise. Run both modes against this repository and assert the working
 # tree is byte-identical afterwards.
 ok=0

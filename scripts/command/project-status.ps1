@@ -75,10 +75,20 @@ $gitOk = @(Invoke-External -Exe 'git' -Arguments @('-C', $repoRoot, 'rev-parse',
 $branch = 'unknown'; $commit = 'unknown'; $repoName = 'unknown'
 $tagCount = $null; $latestTag = $null
 if ($gitOk) {
-    $b = @(Invoke-External -Exe 'git' -Arguments @('-C', $repoRoot, 'rev-parse', '--abbrev-ref', 'HEAD'))
-    if ($b.Count -gt 0) { $branch = $b[0] }
-    $c = @(Invoke-External -Exe 'git' -Arguments @('-C', $repoRoot, 'rev-parse', 'HEAD'))
+    # A repository that has been initialised but holds no commit has a branch and no commit. Plain
+    # `rev-parse HEAD` answers that case by echoing the word HEAD and then failing, so this half
+    # reported branch "HEAD" and commit "HEAD" -- a commit that does not exist -- while the POSIX
+    # half printed invalid JSON (question 014). --verify --quiet prints nothing when HEAD names no
+    # commit, and symbolic-ref reads the branch without needing one.
+    $c = @(Invoke-External -Exe 'git' -Arguments @('-C', $repoRoot, 'rev-parse', '--verify', '--quiet', 'HEAD'))
     if ($c.Count -gt 0) { $commit = $c[0] }
+    $b = @(Invoke-External -Exe 'git' -Arguments @('-C', $repoRoot, 'symbolic-ref', '--quiet', '--short', 'HEAD'))
+    if ($b.Count -gt 0) {
+        $branch = $b[0]
+    } elseif ($commit -ne 'unknown') {
+        # Detached: there is a commit and no branch. git's own word for that is HEAD.
+        $branch = 'HEAD'
+    }
     # A remote URL is only a good name source when it looks like one. Stripping to the last path
     # segment turned a local remote of "." into the repository name "." -- a value that is not
     # wrong so much as useless. Take the name from a host-style URL; otherwise use the directory,

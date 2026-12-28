@@ -188,7 +188,7 @@ and in CI:
 | `check-links` | Any referenced repository path does not resolve, or a file that lands in an adopting project references one that does not travel with it |
 | `check-blueprint-version` | The version file is missing, unparseable, or the synced set has drifted |
 | `scan-secrets --scan-tree` | Ten secret patterns across every tracked file. Reports file, line, and pattern name — **never the value** |
-| `selftest` | The safety hooks themselves stop blocking what they must block — 251 cases per shell |
+| `selftest` | The safety hooks themselves stop blocking what they must block — 252 cases per shell |
 | `check-public-surface` | **This page** disagrees with what the tools report: a stated version, a check count, a claim the repository contradicts |
 | `check-placeholders` | *Informational:* an adoption-readiness score, weighted by impact |
 | `check-context-budget` | *Informational:* the always-loaded context against its recorded budget, attributed to its owner |
@@ -200,7 +200,7 @@ Every number on this page is either checked mechanically or printed by a command
 | Claim | How to verify it yourself |
 | --- | --- |
 | Twelve checks, eight of them gating | `bash scripts/validation/check-all.sh` — the summary names each row and its class |
-| 251 self-test cases, identical on both shells | The same run prints the total; CI's parity job compares the two lists case by case |
+| 252 self-test cases, identical on both shells | The same run prints the total; CI's parity job compares the two lists case by case |
 | 144 policy controls | `bash scripts/validation/check-policy.sh` |
 | Every referenced path resolves | `bash scripts/validation/check-links.sh` — 563 references across 149 files, 0 broken, 0 unportable |
 | This page agrees with the repository | `bash scripts/validation/check-public-surface.sh --fail-on-drift` |

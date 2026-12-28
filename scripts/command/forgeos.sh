@@ -156,7 +156,7 @@ if [ "$CMD" = 'version' ]; then
   # counts only the fetched commits, so the number would be a floor rather than a fact.
   v_commit='unknown'; v_tag=''; v_distance='null'
   if command -v git >/dev/null 2>&1 && git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
-    c="$(git -C "$REPO_ROOT" rev-parse HEAD 2>/dev/null)"
+    c="$(git -C "$REPO_ROOT" rev-parse --verify --quiet HEAD 2>/dev/null)"
     [ -n "$c" ] && v_commit="$c"
     t="$(git -C "$REPO_ROOT" tag --sort=-v:refname 2>/dev/null | head -1)"
     [ -n "$t" ] && v_tag="$t"

@@ -431,8 +431,13 @@ while IFS='|' read -r r_num r_stat r_name r_rest r_sec; do
   rec_incomplete=$((rec_incomplete + 1))
   unmet=''
   for req in $(printf '%s' "$r_rest" | grep -oE 'requires #[0-9]+' | grep -oE '[0-9]+'); do
-    printf '%s\n' "$rec_done_keys" | grep -qxF "$r_sec#$req" ||
-      unmet="${unmet:+$unmet, }#$req"
+    # A whole-line match in the shell, not `printf | grep -q`: under pipefail that pipeline can
+    # report a key that IS present as absent (SIGPIPE on the writer), and a met prerequisite
+    # would be reported unmet. See check-structure.sh for the measurement.
+    case $'\n'"$rec_done_keys"$'\n' in
+      *$'\n'"$r_sec#$req"$'\n'*) ;;
+      *) unmet="${unmet:+$unmet, }#$req" ;;
+    esac
   done
   if [ -n "$unmet" ]; then
     rec_skipped="${rec_skipped:+$rec_skipped

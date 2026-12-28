@@ -72,7 +72,10 @@ is_readonly_search "$command_text" && exit 0
 for rule in "${RULES[@]}"; do
   pattern="${rule%%|||*}"
   reason="${rule##*|||}"
-  if printf '%s' "$command_text" | grep -Eq -- "$pattern"; then
+  # A here-string, not `printf | grep -Eq`: under pipefail, grep leaving at its first match can
+  # kill a writer that has not finished, and the pipeline then reads as "no match". On a long
+  # command that is a dangerous one allowed through. With no pipeline there is nothing to race.
+  if grep -Eq -- "$pattern" <<< "$command_text"; then
     cat >&2 <<EOF
 BLOCKED by blueprint safety hook (scripts/hooks/guard-bash.sh).
 

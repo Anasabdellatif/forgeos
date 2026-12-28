@@ -238,6 +238,7 @@
     "scripts/validation/check-selftest-parity.sh",
     "scripts/hooks/README.md",
     "scripts/hooks/_json.sh",
+    "scripts/lib/compat.sh",
     "scripts/hooks/guard-bash.ps1",
     "scripts/hooks/guard-bash.sh",
     "scripts/hooks/guard-discovery.ps1",

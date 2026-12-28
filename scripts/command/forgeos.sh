@@ -298,7 +298,7 @@ if [ "$CMD" = 'adopt' ] || [ "$CMD" = 'update' ]; then
   # The delegation itself. Exactly the engine's own two routes, and nothing else on the command line.
   sync_args=('--source' "$REPO_ROOT" '--target' "$TARGET")
   [ "$APPLY" -eq 1 ] && sync_args+=('--apply')
-  sync_out="$(bash "$SYNC" "${sync_args[@]}" 2>&1)"
+  sync_out="$(bash "$SYNC" ${sync_args[@]+"${sync_args[@]}"} 2>&1)"
   sync_code=$?
 
   # The engine's counters are printed with fixed labels from array lengths, so they can be read back

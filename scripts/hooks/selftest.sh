@@ -26,6 +26,14 @@ total=0
 failed=0
 failed_cases=""
 
+# Every sandbox below is a partial tree: a script or two, copied beside the manifest. Scripts that
+# read arrays or hash files source scripts/lib/compat.sh, so a sandbox that carries such a script
+# must carry the library too -- exactly as an adopted project does. Without it the script would
+# still pass on bash 4+ and fail on bash 3.2 for a reason unrelated to what the case tests.
+compat_into() {       # compat_into <sandbox-root>
+  mkdir -p "$1/scripts/lib" && cp "$HOOK_DIR/../lib/compat.sh" "$1/scripts/lib/compat.sh"
+}
+
 # JSON reader by CAPABILITY, not by name -- the house rule the validation scripts already follow.
 # Git Bash ships a Microsoft Store stub called python3 that sits on PATH and cannot run anything,
 # so `command -v python3` succeeds and every call through it fails. Two helpers below called it
@@ -160,6 +168,7 @@ fi
 # filling it later would silently invert these cases.
 make_gate_fixture() {  # make_gate_fixture <path> <undefined:0|1|bracket>
   local path="$1" undefined="$2"
+  compat_into "$path"
   mkdir -p "$path/scripts/lib" "$path/scripts/validation" "$path/.ai/context" "$path/docs/product"
   cp "$HOOK_DIR/../lib/blueprint-manifest.json" "$path/scripts/lib/blueprint-manifest.json"
   # The gate asks the project's own check-placeholders whether the project is defined, so the
@@ -247,6 +256,7 @@ set_mention_context '# Project Context
 - Name: Fixture
 - While any `TBD` remains here, the gate is closed.
 '
+compat_into "$mention_project"
 mkdir -p "$mention_project/scripts/validation"
 cp "$HOOK_DIR/../validation/check-placeholders.sh" "$mention_project/scripts/validation/check-placeholders.sh"
 bash "$mention_project/scripts/validation/check-placeholders.sh" --fail-on-blocking >/dev/null 2>&1; reporter_code=$?
@@ -324,6 +334,7 @@ fi
 make_task_fixture() {   # make_task_fixture <path> <undefined:0|1>
   local path="$1" undefined="$2" repo
   repo="$(cd "$HOOK_DIR/../.." && pwd)"
+  compat_into "$path"
   mkdir -p "$path/scripts/lib" "$path/scripts/ai" "$path/scripts/validation" \
            "$path/.ai/tasks/inbox" "$path/.ai/tasks/active" "$path/.ai/tasks/completed" \
            "$path/.ai/tasks/templates" "$path/.ai/plans/completed" \
@@ -481,6 +492,7 @@ assert_code 'evidence: task without the section still closes with its note' 2 "$
 close_source_repo="$(cd "$HOOK_DIR/../.." && pwd)"
 close_fx() {   # close_fx <name> -> echoes root
   local r="$tmp_root/$1"
+  compat_into "$r"
   mkdir -p "$r/scripts/ai" "$r/.ai/tasks/active" "$r/.ai/tasks/completed" \
            "$r/.ai/plans/active" "$r/.ai/plans/completed" "$r/docs"
   cp "$close_source_repo/scripts/ai/finish-task.sh" "$r/scripts/ai/finish-task.sh"
@@ -681,6 +693,7 @@ ok=0
 grep -q 'is a forwarding record' <<<"$close_out" && ok=$((ok + 1))
 [ -f "$cr/.ai/plans/active/p1.md" ] && ok=$((ok + 1))
 [ ! -f "$cr/.ai/plans/completed/p1.md.1" ] && ok=$((ok + 1))
+compat_into "$cr"
 mkdir -p "$cr/scripts/command"
 cp "$close_source_repo/scripts/command/project-status.sh" "$cr/scripts/command/project-status.sh"
 printf '# P\n\n- Status: `active`\n' > "$cr/.ai/plans/active/still-open.md"
@@ -760,6 +773,7 @@ assert_code 'closure: a waiver must name scope, reason, risk, and a resolvable r
 # dropped and where to find it. Mandatory content is never touched.
 brief_fx() {   # brief_fx <name> -> echoes root
   local r="$tmp_root/$1"
+  compat_into "$r"
   mkdir -p "$r/scripts/command" "$r/scripts/lib" "$r/.ai/context" "$r/.ai/tasks/active" \
            "$r/.ai/tasks/inbox" "$r/docs"
   cp "$close_source_repo/scripts/command/project-status.sh" "$r/scripts/command/project-status.sh"
@@ -1058,6 +1072,7 @@ assert_code 'promotion: prose wording is still honoured' 2 \
 # with references to the project's own documentation -- which the blueprint never distributes.
 # Judging those by the portability rule failed a real adoption dry run.
 link_project="$tmp_root/links"
+compat_into "$link_project"
 mkdir -p "$link_project/scripts/lib" "$link_project/scripts/validation" \
          "$link_project/docs/Client" "$link_project/.ai/agents"
 repo_for_links="$(cd "$HOOK_DIR/../.." && pwd)"
@@ -1119,8 +1134,10 @@ assert_code 'links: a broken parent-parent reference still fails' 1 "$(run_link_
 # from CI, so the checker called it broken -- reported by a real adoption. Declaring it is narrow
 # and explicit: only what the project declares is excused, and only while it does not resolve.
 declare_generated() {   # declare_generated <json-array-body>
-  sed -i 's|"generatedArtifacts": \[[^]]*\]|"generatedArtifacts": ['"$1"']|' \
-    "$link_project/scripts/lib/blueprint-manifest.json"
+  # No `sed -i`: GNU takes it bare and BSD requires a suffix argument, so neither spelling runs on both.
+  sed 's|"generatedArtifacts": \[[^]]*\]|"generatedArtifacts": ['"$1"']|' \
+    "$link_project/scripts/lib/blueprint-manifest.json" > "$link_project/scripts/lib/blueprint-manifest.json.new" \
+    && mv "$link_project/scripts/lib/blueprint-manifest.json.new" "$link_project/scripts/lib/blueprint-manifest.json"
 }
 
 printf '# Notes\n\nThe build writes `dist/robots.txt`.\n' > "$link_project/docs/Client/notes.md"
@@ -1219,7 +1236,7 @@ sync_target="$tool_root/adopted"
 mkdir -p "$sync_target"
 
 bash "$repo_root/scripts/blueprint/sync-blueprint.sh" --source "$repo_root" --target "$sync_target" >/dev/null 2>&1
-assert_code 'sync: a dry run writes nothing' 0 "$(find "$sync_target" -mindepth 1 | wc -l)"
+assert_code 'sync: a dry run writes nothing' 0 "$(find "$sync_target" -mindepth 1 | wc -l | tr -d ' ')"
 
 bash "$repo_root/scripts/blueprint/sync-blueprint.sh" --source "$repo_root" --target "$sync_target" --apply >/dev/null 2>&1
 assert_code 'sync: apply seeds the project' 0 "$?"
@@ -1325,7 +1342,10 @@ recorded_hash() {   # recorded_hash <rel>
     echo 'selftest: no usable JSON reader (jq, python3, python) -- launder cases cannot be judged' >&2
   fi
 }
-file_hash() { sha256sum "$1" | cut -d' ' -f1; }
+# Through the same helper the engine uses: with a bare sha256sum, a platform without it hashes every
+# file to the empty string, and every "the hash did not change" case below would pass on nothing.
+. "$HOOK_DIR/../lib/compat.sh"
+file_hash() { compat_sha256 "$1"; }
 
 # 1. first adoption writes the file and records the hash it wrote
 bash "$laund_sync" --source "$laund_src" --target "$laund_tgt" --apply >/dev/null 2>&1
@@ -1555,6 +1575,7 @@ assert_code 'freshness: a shallow clone refuses to claim OK' 3 "$ok"
 # on the host this suite ships into.
 ing_fix="$tmp_root/ingest"
 ing_mk() {   # ing_mk <root> <role>
+  compat_into "$1"
   mkdir -p "$1/scripts/validation"
   cp "$repo_root/scripts/validation/check-project-ingestion.sh" "$1/scripts/validation/"
   printf '{\n  "role": "%s",\n  "version": "0.0.0"\n}\n' "$2" > "$1/blueprint.version"
@@ -1615,6 +1636,7 @@ assert_code 'public-surface: audits this repository and reports a verdict' 3 "$o
 # A synthetic source repository whose page agrees with its version: the OK path has to be
 # reachable, or the check only ever knows how to complain.
 ps_fix="$tmp_root/public-surface/repo"
+compat_into "$ps_fix"
 mkdir -p "$ps_fix/scripts/validation" "$ps_fix/scripts/lib" "$ps_fix/docs" "$ps_fix/.ai/memory/lessons"
 cp "$ps_script" "$ps_fix/scripts/validation/"
 printf '{
@@ -1848,6 +1870,7 @@ assert_code 'public-surface: an adopted project is not audited at all' 2 "$ok"
 # every case ran in the source repository. This one flips the role and runs the two checks that
 # were wrong.
 adopt_fix="$tmp_root/adopted-role/repo"
+compat_into "$adopt_fix"
 mkdir -p "$adopt_fix/scripts/validation" "$adopt_fix/scripts/lib"
 cp "$repo_root/scripts/validation/check-structure.sh" "$adopt_fix/scripts/validation/"
 cp "$repo_root/scripts/validation/check-policy.sh"    "$adopt_fix/scripts/validation/"
@@ -1866,6 +1889,7 @@ assert_code 'role: an adopted project is not asked for source-only files' 2 "$ok
 
 # And the other direction, which is the finding that matters there: a source-only path that DID
 # reach an adopting project means sync leaked, and the check now says so instead of staying quiet.
+compat_into "$adopt_fix"
 mkdir -p "$adopt_fix/scripts/release"
 printf 'x
 ' > "$adopt_fix/scripts/release/build-artifact.sh"
@@ -1967,6 +1991,7 @@ assert_code 'status: the JSON carries every key and the safety flags are false' 
 # built on: a field with no source is missing, never guessed -- so numbers are null rather than
 # zero, because no task directory and zero tasks are different facts.
 bare="$tool_root/status-bare"
+compat_into "$bare"
 mkdir -p "$bare/scripts/command"
 cp "$STATUS_CMD" "$bare/scripts/command/"
 printf '{\n  "role": "adopted",\n  "version": "0.0.0"\n}\n' > "$bare/blueprint.version"
@@ -2023,6 +2048,7 @@ assert_code 'map: a project with no documents maps them missing, not invented' 5
 # repository.name came back as "." when origin was a local path ending in one: not wrong so much
 # as useless. A remote is only a name source when it looks like a URL; otherwise the directory is.
 name_fix="$tool_root/status-name"
+compat_into "$name_fix"
 mkdir -p "$name_fix/scripts/command"
 cp "$STATUS_CMD" "$name_fix/scripts/command/"
 printf '{\n  "role": "adopted",\n  "version": "0.0.0"\n}\n' > "$name_fix/blueprint.version"
@@ -2165,6 +2191,7 @@ assert_code 'slice age: no readable history reports unknown, never a guessed age
 # the next eligible one chosen instead, and the skip reported -- silently dropping a row is how a
 # recommendation starts lying about what it considered.
 sel="$tool_root/status-select"
+compat_into "$sel"
 mkdir -p "$sel/scripts/command" "$sel/docs"
 cp "$STATUS_CMD" "$sel/scripts/command/"
 printf '{\n  "role": "adopted",\n  "version": "0.0.0"\n}\n' > "$sel/blueprint.version"
@@ -2297,6 +2324,7 @@ assert_code 'forgeos: doctor reports every prerequisite and its own machine-read
 # fixture removes the engine and asserts the row names it, the verdict flips, and the exit code
 # still says the REPORT succeeded -- reporting a problem is not the same as failing to report.
 sick="$tool_root/forgeos-sick"
+compat_into "$sick"
 mkdir -p "$sick/scripts/command"
 cp "$FORGEOS_CMD" "$sick/scripts/command/"
 sick_out="$(bash "$sick/scripts/command/forgeos.sh" doctor 2>/dev/null)"; sick_code=$?
@@ -2357,6 +2385,7 @@ assert_code 'version: the command reports and its JSON carries every declared ke
 # The number must come from blueprint.version, not from a constant in the script. The fixture gives
 # a version this repository has never had, and a hard-coded one would fail to move.
 ver_fx="$tool_root/forgeos-version"
+compat_into "$ver_fx"
 mkdir -p "$ver_fx/scripts/command"
 cp "$FORGEOS_CMD" "$ver_fx/scripts/command/"
 printf '{\n  "role": "adopted",\n  "version": "9.9.9"\n}\n' > "$ver_fx/blueprint.version"
@@ -2375,6 +2404,7 @@ assert_code 'version: the number is read from blueprint.version, never hard-code
 # file records one, so it stays unknown rather than being inferred from the latest tag: a tag can
 # exist with no release behind it, and reporting one as the other invents a publication.
 no_bp="$tool_root/forgeos-nobp"
+compat_into "$no_bp"
 mkdir -p "$no_bp/scripts/command"
 cp "$FORGEOS_CMD" "$no_bp/scripts/command/"
 nobp_json="$(bash "$no_bp/scripts/command/forgeos.sh" version --json 2>/dev/null)"; nobp_code=$?
@@ -2759,6 +2789,7 @@ assert_code 'prompts: prohibitions live in project context, not in portable code
 # is seeded from. project-status takes its root two levels above its own path, so this is a whole
 # project as far as it can tell -- and far cheaper than a full sync.
 pp_root="$tmp_root/prompt-fixture"
+compat_into "$pp_root"
 mkdir -p "$pp_root/scripts/command" "$pp_root/.ai/context" "$pp_root/docs"
 cp "$PS_CMD" "$pp_root/scripts/command/project-status.sh"
 cp "$CONSTR_TPL" "$pp_root/.ai/context/constraints.md"
@@ -2882,6 +2913,7 @@ assert_code 'prompt package: the wrapper routes and the surfaces agree' 6 "$ok"
 # template, a governance file from the template (closed, protected paths), a minimal ledger, the
 # policy table, and a roadmap whose criteria table names one incomplete row.
 pp2="$tmp_root/pp2"
+compat_into "$pp2"
 mkdir -p "$pp2/scripts/command" "$pp2/scripts/lib" "$pp2/.ai/context" "$pp2/docs"
 cp "$STATUS_CMD" "$pp2/scripts/command/project-status.sh"
 cp "$repo_root/scripts/lib/session-policy.json" "$pp2/scripts/lib/session-policy.json"
@@ -2918,6 +2950,7 @@ assert_code 'prompt package: model and effort come from the policy table' 6 "$ok
 # Take the roadmap away and the package refuses BY NAME, in both surfaces, instead of writing a
 # prompt around an invented capability.
 pp3="$tmp_root/pp3"
+compat_into "$pp3"
 mkdir -p "$pp3/scripts/command" "$pp3/scripts/lib" "$pp3/.ai/context"
 cp "$STATUS_CMD" "$pp3/scripts/command/project-status.sh"
 cp "$repo_root/scripts/lib/session-policy.json" "$pp3/scripts/lib/session-policy.json"
@@ -3076,6 +3109,7 @@ ik_forgeos="$repo_root/scripts/command/forgeos.sh"
 ik_root="$tmp_root/intake"
 mkdir -p "$ik_root"
 ik_mk() {   # ik_mk <name> <role>
+  compat_into "$ik_root/$1"
   mkdir -p "$ik_root/$1/scripts/command" "$ik_root/$1/.ai/context"
   cp "$ik_engine" "$ik_root/$1/scripts/command/"
   printf '{\n  "role": "%s",\n  "version": "0.0.0"\n}\n' "$2" > "$ik_root/$1/blueprint.version"

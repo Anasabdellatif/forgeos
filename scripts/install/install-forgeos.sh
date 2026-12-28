@@ -29,9 +29,9 @@
 # --force is not an option here and is never passed to anything. The flag that overwrites a project's
 # customized files has no route through this installer, which syncs no project files at all.
 #
-# PLATFORM HONESTY. Linux is what this claims. macOS is NOT claimed: open question 002 records that
-# the POSIX half has never been exercised there, CI runs zero macOS jobs, and a channel may be
-# described only at the rung it actually occupies. It very probably works; "probably" is not a rung.
+# PLATFORM HONESTY. Linux is what this claims. macOS is NOT claimed: open question 015 records that
+# this installer has never been exercised there -- the install matrix has no macOS job -- and a
+# channel may be described only at the rung it actually occupies. It very probably works; "probably" is not a rung.
 #
 # Usage: install-forgeos.sh --destination <dir> [--source <dir>] [--apply] [--json]
 #        install-forgeos.sh --destination <dir> --uninstall [--apply] [--json]
@@ -60,7 +60,7 @@ Writes one launcher into --destination and nothing else. DRY RUN unless --apply 
 PATH is never changed: the line to add is reported for you to apply yourself.
 It fetches nothing, and --force is neither accepted nor passed.
 
-Linux. macOS is not claimed: it has never run there in CI (open question 002).
+Linux. macOS is not claimed: the installer has never run there in CI (open question 015).
 
 Exit codes: 0 reported, help included - 1 usage error, missing source, bad destination,
             or bad checksum.
@@ -381,7 +381,7 @@ if [ "$APPLY" -ne 1 ]; then
   echo ''
 fi
 echo '  This installer fetches nothing, changes no PATH, and never passes --force.'
-echo '  Linux. macOS is not claimed until it runs there in CI (open question 002).'
+echo '  Linux. macOS is not claimed until the installer runs there in CI (open question 015).'
 echo ''
 
 exit "$exit_code"

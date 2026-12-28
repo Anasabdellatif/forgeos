@@ -20,6 +20,8 @@
 
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# bash 3.2 / BSD portability (stock macOS): mapfile, maps, sha256. No-op on bash 4+ with GNU tools.
+. "$REPO_ROOT/scripts/lib/compat.sh"
 MANIFEST="$REPO_ROOT/scripts/lib/blueprint-manifest.json"
 
 FAIL_ON_OVER=0
@@ -104,8 +106,8 @@ report_group() {   # report_group <label> <chars-var-name> <file...>
 }
 
 echo 'Context budget -- always-loaded files'
-report_group 'platform (the blueprint floor -- a project cannot reduce these):' platform_chars "${PLATFORM_FILES[@]}"
-report_group 'project (project-owned -- trim here when over):' project_chars "${PROJECT_FILES[@]}"
+report_group 'platform (the blueprint floor -- a project cannot reduce these):' platform_chars ${PLATFORM_FILES[@]+"${PLATFORM_FILES[@]}"}
+report_group 'project (project-owned -- trim here when over):' project_chars ${PROJECT_FILES[@]+"${PROJECT_FILES[@]}"}
 
 platform_tk=$((platform_chars / CHARS_PER_TOKEN))
 project_tk=$((project_chars / CHARS_PER_TOKEN))

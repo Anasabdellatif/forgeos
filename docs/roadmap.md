@@ -171,10 +171,10 @@ fails if it breaks) · *Working* (done by hand, written down) · *Declared* (con
 | Source clone — clone, discard history, init | **Proven** | — |
 | Local `forgeos` command | **Proven** | — |
 | PowerShell installer — downloaded, **read**, then run | **Proven** | — |
-| POSIX installer — downloaded, **read**, then run | **Proven** (Linux) | macOS still unclaimed — no macOS job (002) |
+| POSIX installer — downloaded, **read**, then run | **Proven** (Linux) | macOS still unclaimed — no macOS job in the install matrix (015) |
 | Docker or devcontainer — pinned digest | Declared | none; low priority |
 | npm / npx | **Deferred** | question 003 — the name is unchecked |
-| Homebrew | **Deferred** | question 002 — no macOS CI job exists |
+| Homebrew | **Deferred** | question 015 — the platform is proven, the installer on it is not |
 | Scoop · Winget | **Deferred** | no demand yet; Winget also needs a public release cadence |
 | GitHub template · GUI installer | **Refused** | a template forks a repository, not a version; a dashboard is already declined below |
 
@@ -196,7 +196,7 @@ evidence:
 | 6 | Safety criteria pinned by tests | The seven criteria below each carry a case | **done** |
 
 macOS stays outside this list on purpose: the POSIX installer claims Linux, and a criterion for a
-platform no job runs would be a criterion nothing can fail.
+platform no install job runs would be a criterion nothing can fail.
 
 **Both installers exist and are Proven.** `scripts/install/install-forgeos.ps1` writes two shims on
 Windows; `scripts/install/install-forgeos.sh` writes one executable launcher on Linux. Same contract
@@ -223,12 +223,14 @@ failure was real — a POSIX builder invoked on a Windows runner producing a thr
 quoting rule applied to the wrong invocation style, and finally a genuine product defect where the
 installer's `Get-FileHash` is unavailable to a PowerShell 5.1 child launched from pwsh 7.
 
-**macOS remains unclaimed**, because no job runs there. Condition 5 is *every platform the channel
-claims*, and the POSIX installer claims Linux and says so in its own usage text. Open question 002.
+**macOS remains unclaimed by the installer**, because no install job runs there. Condition 5 is
+*every platform the channel claims*, and the POSIX installer claims Linux and says so in its own
+usage text. Open question 015.
 
-**The POSIX half claims Linux and does not claim macOS.** Open question 002 records that it has
-never run there and that CI has zero macOS jobs. It very probably works on macOS; "probably" is not
-a rung, and the installer says so in its own usage text rather than leaving the reader to assume.
+**The POSIX installer claims Linux and does not claim macOS.** The validation suite now runs on
+stock macOS in CI (question 002, answered), but the install matrix has no macOS job (question 015).
+The installer very probably works there; "probably" is not a rung, and the installer says so in its
+own usage text rather than leaving the reader to assume.
 
 Safety criteria, non-negotiable and each pinned by a test:
 
@@ -359,8 +361,9 @@ Each of these was considered and declined; the reasoning is recorded in the proj
 
 ## What is honestly unproven
 
-- **macOS.** The POSIX half is expected to run there and has never been tested on it. CI runs
-  Windows and Ubuntu.
+- **The installer on macOS.** The POSIX half did not run on stock macOS and now does, proven by a CI
+  job on bash 3.2. The install matrix has no macOS job, so the installer still does not claim the
+  platform (question 015).
 - **The full work loop on a second project.** It has run end to end on this repository's own
   slices, and three cold sessions on one adopted project started from the generated brief and each
   closed a slice; no second adopted project has done the same, and three roles are still undispatched.

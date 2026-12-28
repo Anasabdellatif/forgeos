@@ -3,8 +3,8 @@
 Dependency-free automation for operating, enforcing, and validating this blueprint.
 
 Every script ships in **two equivalent implementations** — PowerShell (`.ps1`, Windows PowerShell
-5.1 and PowerShell 7+) and Bash (`.sh`, bash 4+ with GNU coreutils: Linux and WSL are proven in
-CI, stock macOS is not — see the root `README.md`). They must stay behaviorally identical.
+5.1 and PowerShell 7+) and Bash (`.sh`, bash 3.2+ with GNU or BSD tools: Linux and WSL are proven in
+CI, and so is stock macOS — see the root `README.md`). They must stay behaviorally identical.
 
 ## Areas
 

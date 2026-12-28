@@ -15,6 +15,8 @@
 
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# bash 3.2 / BSD portability (stock macOS): mapfile, maps, sha256. No-op on bash 4+ with GNU tools.
+. "$REPO_ROOT/scripts/lib/compat.sh"
 
 # --section exists so the wrapper can ask for a subset instead of re-parsing this command's output.
 # One emitter, one place: a consumer that had to slice JSON back apart would be a second grammar for
@@ -296,7 +298,7 @@ now_epoch="$(date +%s 2>/dev/null)"
 days_since() {   # days_since <iso-8601 timestamp> -> whole days, or empty
   [ -n "$1" ] || return 0
   local t
-  t="$(date -d "$1" +%s 2>/dev/null)" || return 0
+  t="$(compat_epoch "$1")" || return 0
   [ -n "$t" ] || return 0
   printf '%s' "$(( (now_epoch - t) / 86400 ))"
 }

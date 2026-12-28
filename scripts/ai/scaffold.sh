@@ -140,7 +140,7 @@ if [ "${#to_create[@]}" -gt 0 ]; then
 fi
 if [ "${#already[@]}" -gt 0 ]; then
   echo ''
-  for d in "${already[@]}"; do printf '    = %-40s (exists, untouched)\n' "$d"; done
+  for d in ${already[@]+"${already[@]}"}; do printf '    = %-40s (exists, untouched)\n' "$d"; done
 fi
 
 if [ "$APPLY" -eq 0 ]; then

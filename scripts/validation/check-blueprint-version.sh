@@ -10,6 +10,8 @@
 
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# bash 3.2 / BSD portability (stock macOS): mapfile, maps, sha256. No-op on bash 4+ with GNU tools.
+. "$REPO_ROOT/scripts/lib/compat.sh"
 MANIFEST="$REPO_ROOT/scripts/lib/blueprint-manifest.json"
 
 FAIL_ON_DRIFT=0
@@ -113,7 +115,7 @@ while IFS=$'\t' read -r rel expected; do
   [ -z "$rel" ] && continue
   file="$REPO_ROOT/$rel"
   if [ ! -f "$file" ]; then missing="${missing}    - ${rel}"$'\n'; continue; fi
-  actual="$(sha256sum "$file" 2>/dev/null | cut -d' ' -f1)"
+  actual="$(compat_sha256 "$file")"
   if [ "$actual" != "$expected" ]; then drifted="${drifted}    ! ${rel}"$'\n'; else intact=$((intact + 1)); fi
 done <<< "$entries"
 

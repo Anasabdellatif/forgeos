@@ -202,9 +202,9 @@ Every number on this page is either checked mechanically or printed by a command
 | Twelve checks, eight of them gating | `bash scripts/validation/check-all.sh` — the summary names each row and its class |
 | 251 self-test cases, identical on both shells | The same run prints the total; CI's parity job compares the two lists case by case |
 | 144 policy controls | `bash scripts/validation/check-policy.sh` |
-| Every referenced path resolves | `bash scripts/validation/check-links.sh` — 559 references across 149 files, 0 broken, 0 unportable |
+| Every referenced path resolves | `bash scripts/validation/check-links.sh` — 563 references across 149 files, 0 broken, 0 unportable |
 | This page agrees with the repository | `bash scripts/validation/check-public-surface.sh --fail-on-drift` |
-| Eight CI jobs, green on the pushed commit | `.github/workflows/validate.yml`, and the Actions tab |
+| Nine CI jobs, green on the pushed commit | `.github/workflows/validate.yml`, and the Actions tab |
 | The release artifact is what it claims | `sha256sum -c` against the published `.sha256`, then `tar -tzf` to read it before extracting |
 
 ## Safety model
@@ -233,7 +233,7 @@ Every number on this page is either checked mechanically or printed by a command
 | Windows PowerShell 5.1 | **CI on every push** |
 | Ubuntu / Linux, bash 4+ with GNU coreutils | **CI on every push**, twice: with `jq` and with it hidden |
 | WSL, Git Bash on Windows | Exercised by hand during development. No CI job |
-| Stock macOS | **Not proven** — bash 3.2 and BSD utilities; expected to need `brew install bash coreutils findutils` |
+| Stock macOS — bash 3.2, BSD utilities | **CI on every push**, on `/bin/bash` with nothing installed. The validation suite is proven there; the installer is not yet claimed on macOS |
 
 POSIX scripts choose their JSON reader by **capability, not presence**: `jq` first, then a
 `python3` that can actually parse, then `python`, then a clear fail-closed message. There is no
@@ -264,7 +264,7 @@ checked rather than asserted.
 **Next** — driving a real project end to end through the full work loop, and the field reports
 that come out of it.
 **Later** — the website at [useforgeos.com](https://useforgeos.com), package-manager channels
-(each currently deferred with its blocker named), a macOS proof, and a read-only dashboard on top
+(each currently deferred with its blocker named), a macOS install job, and a read-only dashboard on top
 of the status contract.
 
 Full version, including what is deliberately not being built:
@@ -275,7 +275,8 @@ Full version, including what is deliberately not being built:
 ### Proven
 
 - **Both platforms.** Every gating check passes on Windows PowerShell 5.1 and on POSIX bash.
-- **CI.** Eight jobs, green on the latest push — ShellCheck over every tracked shell script, a
+- **CI.** Nine jobs, green on the latest push — one of them stock macOS on bash 3.2. ShellCheck over
+  every tracked shell script, a
   line-ending policy check, a job that fails if the two hook self-tests ever diverge by one case,
   and an install matrix that builds a release artifact, refuses a corrupted one, installs from
   it, and runs the full validation suite inside the project that install created.
@@ -302,7 +303,8 @@ Full version, including what is deliberately not being built:
 - **Discovery has been run through phase 1 only.** Phases 2 to 6 are untested.
 - **The gate hooks are Claude Code only.** Codex reads the same rules in `AGENTS.md`, where they
   remain prose.
-- **macOS.** Unverified, as above.
+- **The installer on macOS.** The validation suite is proven there; the POSIX installer has no macOS
+  job in the install matrix, so it still claims Linux only.
 - **The whole-session token target is unmeasured.** Only the session launcher is: `forgeos brief`
   is 4.3x smaller than the full package here and about 1.5x smaller on the one adopted project that
   measured it. What a whole managed session costs against an unmanaged one is still an open

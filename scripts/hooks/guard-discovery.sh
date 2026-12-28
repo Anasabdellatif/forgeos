@@ -30,6 +30,8 @@ set -uo pipefail
 HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./_json.sh
 . "$HOOK_DIR/_json.sh"
+# bash 3.2 / BSD portability (stock macOS): mapfile, maps, sha256. No-op on bash 4+ with GNU tools.
+. "$HOOK_DIR/../lib/compat.sh"
 
 payload="$(cat)"
 file_path="$(json_field "$payload" tool_input file_path)"
@@ -107,6 +109,10 @@ case "$file_path" in
 esac
 full="$(printf '%s' "$full" | tr '\\' '/')"
 root_slash="$(printf '%s' "$project_root" | tr '\\' '/')"
+# One location, one spelling: resolve symlinks and doubled slashes on both sides before comparing,
+# so a file inside the project cannot read as outside it. See compat_physical.
+full="$(compat_physical "$full")"
+root_slash="$(compat_physical "$root_slash")"
 
 case "$full" in
   "$root_slash"/*) relative="${full#"$root_slash"/}" ;;
@@ -117,7 +123,7 @@ esac
 for f in ${ALLOW_FILES[@]+"${ALLOW_FILES[@]}"}; do
   [ "$relative" = "$f" ] && exit 0
 done
-for p in "${ALLOW_PREFIX[@]}"; do
+for p in ${ALLOW_PREFIX[@]+"${ALLOW_PREFIX[@]}"}; do
   case "$relative" in "$p"*) exit 0 ;; esac
 done
 

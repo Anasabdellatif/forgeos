@@ -4,15 +4,15 @@
 
 ## Position
 
-- Now: idle — v1.20.1. A patch release for two reproducibility defects a real adoption found:
-  the PowerShell self-test no longer reads a child engine's UTF-8 output through the console pipe,
-  so the suite returns the same verdict whatever the console code page is; and a reference to a
-  file the project's build produces is declared in a project-owned `link-policy.json`, counted, and
-  reported as UNVERIFIED when it does not resolve, instead of being called broken in every clean
-  checkout. 251 cases per shell, 12 validation rows green.
+- Now: unreleased work on branch `feat/macos-bash32-support`, on top of v1.20.1 — the POSIX half
+  runs on stock macOS (bash 3.2, BSD userland). `scripts/lib/compat.sh` supplies `mapfile`, maps,
+  SHA-256 and date parsing; the two gates resolve symlinks and doubled slashes before deciding
+  whether a file is inside the project. Pushed; CI nine of nine green, the new `macos` job among
+  them. Not merged, not released, no version bump.
 - Next: M-23 row 8 — a second adopted project resuming from `forgeos brief` and files alone.
 - Blocked by: none
-- Watch: Q-002 (macOS CI) and Q-003 (npm name) gate two channels; Q-006 protocol unmeasured.
+- Watch: Q-015 (installer on macOS) gates Homebrew; Q-003 (npm name); Q-014 (status JSON in a
+  repository with no commit); Q-006 protocol unmeasured.
 
 ## Last known good
 

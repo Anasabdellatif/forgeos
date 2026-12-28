@@ -187,6 +187,43 @@ jobs:
           echo "$failed syntax failure(s)"
           [ "$failed" -eq 0 ]
 
+  # Stock macOS: bash 3.2 and a BSD userland, with nothing installed on top. This is the platform
+  # open question 002 said had never been exercised, and it had not worked: bash 3.2 has no
+  # mapfile, no associative arrays and no ${var,,}, and treats an empty array as unbound under
+  # `set -u`. scripts/lib/compat.sh closes those gaps, and this job is what keeps them closed --
+  # a bash-4 construct added anywhere in the POSIX half fails here and nowhere else.
+  #
+  # /bin/bash by path, on purpose. The runner image also carries a Homebrew bash 5, and a bare
+  # `bash` could resolve to it -- which would turn this job into a second Linux job that proves
+  # nothing about the shell a Mac user actually has.
+  macos:
+    name: macOS · check-all.sh (stock bash 3.2, BSD userland)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # Same reason as the Ubuntu jobs: check-state-freshness refuses to answer under a
+          # truncated history.
+          fetch-depth: 0
+
+      - name: Confirm this is the stock shell
+        run: |
+          /bin/bash --version | head -n 1
+          case "$(/bin/bash -c 'echo "${BASH_VERSINFO[0]}"')" in
+            3) echo "stock bash 3 -- this is the shell under test" ;;
+            *) echo "/bin/bash is no longer bash 3; this job no longer proves the bash 3.2 path" >&2; exit 1 ;;
+          esac
+          echo "jq      : $(command -v jq || echo MISSING)"
+          echo "python3 : $(command -v python3 || echo MISSING)"
+
+      - name: Validation suite
+        run: /bin/bash scripts/validation/check-all.sh
+
+      # Source-only, same reasoning as the other jobs: tested where it exists, absent elsewhere.
+      - name: Release tooling self-test
+        if: hashFiles('scripts/release/build-artifact.sh') != ''
+        run: /bin/bash scripts/release/selftest-release.sh
+
   shellcheck:
     name: Ubuntu · ShellCheck
     runs-on: ubuntu-latest
@@ -233,8 +270,8 @@ jobs:
   #
   # A channel may be described only at the rung it occupies, and condition 5 is "the job runs on
   # every platform the channel CLAIMS". The POSIX installer claims Linux and says in its own usage
-  # text that macOS is not claimed, so there is no macOS job here and its absence is not a gap --
-  # adding one is what would let the claim widen. Open question 002.
+  # text that macOS is not claimed, so there is no macOS INSTALL job here and its absence is not a gap --
+  # adding one is what would let the claim widen. Open question 015.
 
   install-windows:
     name: Windows · install matrix

@@ -77,12 +77,11 @@ cp .claude/settings.posix.json.example .claude/settings.json
 chmod +x scripts/**/*.sh
 ```
 
-**The POSIX scripts need bash 4+ and GNU tools** — `mapfile`, `declare -A`, `sha256sum`,
-`find -printf`. Linux and WSL have them. **Stock macOS does not**: it ships bash 3.2 and BSD
-utilities, so the scripts fail there as delivered until modern bash and GNU coreutils/findutils
-lead your `PATH` (`brew install bash coreutils findutils`). CI proves Windows PowerShell 5.1 and
-Ubuntu only — no job runs macOS, so treat it as unverified and run the self-test before trusting
-it. On macOS the PowerShell half works unchanged under PowerShell 7+.
+**The POSIX scripts run on bash 3.2 and later, with GNU or BSD tools.** Linux, WSL, and stock macOS
+need nothing installed: `scripts/lib/compat.sh` supplies what bash 3.2 and a BSD userland lack
+(`mapfile`, string-keyed maps, a SHA-256 tool, date parsing), and resolves to the native tool
+wherever one exists. CI proves Windows PowerShell 5.1, Ubuntu, and stock macOS on every push. On
+macOS the PowerShell half also works unchanged under PowerShell 7+.
 
 Verify the hooks actually run on your machine before trusting them:
 

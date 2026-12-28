@@ -64,10 +64,10 @@ run_check() {   # run_check <name> <relative-script> <gating:0|1> [args...]
   fi
   if [ "$IS_COMPACT" -eq 1 ]; then
     # In compact mode: capture the child's output and show it only when the check fails.
-    local compact_extra=("${child_extra[@]}")
+    local compact_extra=(${child_extra[@]+"${child_extra[@]}"})
     tmpout="$(mktemp)"
     tmperr="$(mktemp)"
-    bash "$REPO_ROOT/$script" "$@" "${compact_extra[@]}" > "$tmpout" 2>"$tmperr"
+    bash "$REPO_ROOT/$script" "$@" ${compact_extra[@]+"${compact_extra[@]}"} > "$tmpout" 2>"$tmperr"
     code=$?
     cat "$tmpout" >> "$RUN_LOG"
     if [ "$code" -ne 0 ]; then

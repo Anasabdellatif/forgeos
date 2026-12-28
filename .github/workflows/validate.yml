@@ -196,8 +196,19 @@ jobs:
   # /bin/bash by path, on purpose. The runner image also carries a Homebrew bash 5, and a bare
   # `bash` could resolve to it -- which would turn this job into a second Linux job that proves
   # nothing about the shell a Mac user actually has.
+  #
+  # ONCE PER COMMIT, not twice. A branch pushed to this repository with a pull request open starts
+  # two runs of this workflow for the same commit -- one for the push, one for the pull request --
+  # and hosted macOS runners are the scarce kind. On both of the first two pull requests the push
+  # run's macOS job passed while the pull-request run's was cancelled before its first step ("the
+  # job was not acquired by Runner of type hosted"), leaving a red check on a commit that had just
+  # been proven green. So a pull request from a branch of THIS repository skips the job: its push
+  # run has already run it on the same commit. A pull request from a fork has no push run here, so
+  # it still runs. What is given up: on a same-repository pull request, macOS tests the branch head
+  # and not the merge result with the base; the Ubuntu and Windows jobs still test both.
   macos:
     name: macOS · check-all.sh (stock bash 3.2, BSD userland)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5

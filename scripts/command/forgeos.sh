@@ -346,8 +346,11 @@ if [ "$CMD" = 'adopt' ] || [ "$CMD" = 'update' ]; then
     a_warn "$a_preexisting file(s) already exist in the target and were never placed by sync; they are skipped"
   [ "$a_removed" != 'null' ] && [ "${a_removed:-0}" -gt 0 ] &&
     a_warn "$a_removed file(s) are gone from the source; sync deletes nothing, so remove them by hand if that is intended"
-  printf '%s\n' "$sync_out" | grep -q 'not a git repository yet' &&
-    a_warn 'the target is not a git repository yet, so its validation suite cannot scan a tracked tree until it is'
+  # Matched in the shell: `printf | grep -q` under pipefail can miss a line that is there.
+  case "$sync_out" in
+    *'not a git repository yet'*)
+      a_warn 'the target is not a git repository yet, so its validation suite cannot scan a tracked tree until it is' ;;
+  esac
   [ "$sync_code" -ne 0 ] && a_warn "sync-blueprint exited $sync_code; nothing above should be trusted as a completed plan"
 
   if [ "$JSON" -eq 1 ]; then

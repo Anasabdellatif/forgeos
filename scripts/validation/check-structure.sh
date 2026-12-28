@@ -124,6 +124,13 @@ done
 # same non-gating verdict: reported, counted in the summary line, never a failure. Raising it to a
 # failure here would gate on POSIX something Windows only reports, which is a different change.
 declared_list="$(printf '%s\n' ${REQUIRED_FILES[@]+"${REQUIRED_FILES[@]}"})"
+# Looked up in the shell, not through `printf | grep -q`. Under `set -o pipefail` that pipeline lies:
+# grep -q exits at the first match, printf is killed by SIGPIPE if it has not finished writing, and
+# the pipeline then reports failure for a line that WAS found -- so a declared file was listed as
+# undeclared. Measured on Linux at roughly 1 to 5 lookups in 15,000, which at ~230 lookups a run is
+# what made the self-test case below this check fail now and then, in CI and nowhere reproducible.
+# Wrapping both sides in newlines makes the match a whole line, which is what -x asked for.
+declared_block=$'\n'"$declared_list"$'\n'
 undeclared=()
 for scan_root in .ai .claude scripts templates examples; do
   [ -d "$REPO_ROOT/$scan_root" ] || continue
@@ -140,7 +147,10 @@ for scan_root in .ai .claude scripts templates examples; do
       */memory/decisions/*|*/memory/lessons/*|*/memory/incidents/*|*/memory/handoffs/*)
         case "$rel" in */README.md) ;; *) continue ;; esac ;;
     esac
-    printf '%s\n' "$declared_list" | grep -qxF "$rel" || undeclared+=("$rel")
+    case "$declared_block" in
+      *$'\n'"$rel"$'\n'*) ;;
+      *) undeclared+=("$rel") ;;
+    esac
   done < <(find "$REPO_ROOT/$scan_root" -type f \( -name '*.md' -o -name '*.ps1' -o -name '*.sh' -o -name '*.json' \) 2>/dev/null)
 done
 

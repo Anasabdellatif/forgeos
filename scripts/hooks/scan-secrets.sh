@@ -31,7 +31,9 @@ if [ "$SCAN_TREE" -eq 0 ]; then
   payload="$(cat)"
 
   # A Stop hook that exits 2 makes Claude continue. Without this guard that is an infinite loop.
-  if printf '%s' "$payload" | grep -q '"stop_hook_active"[[:space:]]*:[[:space:]]*true'; then
+  # A here-string, not `printf | grep -q`: under pipefail a large payload could lose the match to
+  # SIGPIPE on the writer, and this is the one test that must not miss -- it is the loop guard.
+  if grep -q '"stop_hook_active"[[:space:]]*:[[:space:]]*true' <<< "$payload"; then
     exit 0
   fi
 fi

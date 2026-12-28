@@ -7,8 +7,8 @@
 - Now: unreleased work on top of v1.20.1, no version bump. Merged to `main`: the POSIX half runs
   on stock macOS (bash 3.2, BSD userland) through `scripts/lib/compat.sh`, proven by a `macos` CI
   job, and the two gates resolve symlinks and doubled slashes before deciding whether a file is
-  inside the project. This change: `project-status --json` is valid in a repository with no commit
-  (Q-014), pinned by one case per shell — 252 cases, CI nine of nine green on the pushed branch.
+  inside the project; `project-status --json` is valid with no commit (Q-014), 252 cases. This
+  change: five `printf | grep -q` lookups no longer lose a match to SIGPIPE under pipefail.
 - Next: M-23 row 8 — a second adopted project resuming from `forgeos brief` and files alone.
 - Blocked by: none
 - Watch: Q-015 (installer on macOS) gates Homebrew; Q-003 (npm name); Q-006 protocol unmeasured.
